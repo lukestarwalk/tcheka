@@ -1,0 +1,7 @@
+TCHEKA — DOCUMENTO INTEIRAMENTE FICTÍCIO
+Sem valor bancário. Criado exclusivamente para testar a selecção de ficheiros.
+Banco: Banco Exemplo fictício
+Beneficiário: Pessoa de Demonstração
+Montante ilustrativo: 20.000 Kz
+Referência: DEMO-SEM-VALIDADE-001
+A aplicação simulada não extrai estes campos nem confirma pagamentos.

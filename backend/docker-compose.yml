@@ -21,9 +21,14 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://tcheka:tcheka@db:5432/tcheka
       STORAGE_DIR: /srv/storage
-    command: python -c "from app.config import get_settings; get_settings(); print('api ok')"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
     volumes:
       - storage:/srv/storage
     depends_on:

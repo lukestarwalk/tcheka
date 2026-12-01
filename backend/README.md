@@ -25,6 +25,15 @@ Preencher `JWT_SECRET`, `REF_PEPPER` e `IBAN_PEPPER` no `.env`, um valor diferen
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
+Arrancar a API (precisa da base de dados, ver abaixo):
+
+```
+alembic upgrade head
+uvicorn app.main:app --reload
+```
+
+A documentação OpenAPI fica em http://localhost:8000/docs.
+
 ## Base de dados
 
 Com Postgres local (em vez do Docker), criar o utilizador e as bases uma vez:
@@ -74,6 +83,8 @@ pytest
 |---|---|
 | `tests/test_smoke.py` | O pacote `app` importa sem erros |
 | `tests/test_config.py` | Valores por defeito, leitura das variáveis de ambiente e rejeição de segredos curtos |
+| `tests/test_health.py` | `GET /health` responde `200` com a BD em cima e `503` com a BD em baixo |
+| `tests/test_logging.py` | IBAN, emails e telefones aparecem mascarados nos logs |
 | `tests/test_migrations.py` | As migrações criam e removem todas as tabelas e batem certo com `app/models.py` |
 
 Os testes de migrações usam `TEST_DATABASE_URL` (por defeito `postgresql+psycopg://tcheka:tcheka@localhost:5432/tcheka_test`) e são saltados se o Postgres não estiver a correr.
@@ -90,6 +101,12 @@ python -c "from app.config import Settings; Settings(_env_file=None)"
 # aplicar as migrações e ver as 15 tabelas
 alembic upgrade head
 psql -U tcheka -d tcheka -c "\dt"
+
+# com a API a correr: {"status":"ok","database":"ok"}
+curl http://localhost:8000/health
+
+# com o Postgres parado: 503 e {"status":"degraded","database":"indisponível"}
+curl -i http://localhost:8000/health
 ```
 
 ## Docker
@@ -102,7 +119,7 @@ docker compose down          # parar
 docker compose down -v       # parar e apagar a BD e os ficheiros
 ```
 
-A `api` e o `worker` ainda só confirmam que a imagem e a configuração carregam e terminam; passam a correr o servidor e o worker nos passos seguintes.
+A `api` responde em http://localhost:8000 e tem healthcheck em `/health`. O `worker` ainda só confirma que a configuração carrega e termina; passa a processar a fila na Fase 2.
 
 Testes à mão do Docker:
 
@@ -120,6 +137,8 @@ docker compose run --rm --no-deps api tesseract --list-langs
 docker compose up -d db
 docker compose ps
 
-# api e worker arrancam e mostram "api ok" e "worker ok"
-docker compose up api worker
+# api fica "healthy" e responde no /health; worker mostra "worker ok"
+docker compose up -d
+docker compose ps
+curl http://localhost:8000/health
 ```

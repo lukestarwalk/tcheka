@@ -25,6 +25,22 @@ Preencher `JWT_SECRET`, `REF_PEPPER` e `IBAN_PEPPER` no `.env`, um valor diferen
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
+## Base de dados
+
+Com Postgres local (em vez do Docker), criar o utilizador e as bases uma vez:
+
+```
+psql -U postgres -c "CREATE USER tcheka PASSWORD 'tcheka';" -c "CREATE DATABASE tcheka OWNER tcheka;" -c "CREATE DATABASE tcheka_test OWNER tcheka;"
+```
+
+Migrações:
+
+```
+alembic upgrade head                      # aplicar todas
+alembic downgrade -1                      # desfazer a última
+alembic revision --autogenerate -m "..."  # nova migração depois de alterar app/models.py
+```
+
 ## Variáveis de ambiente
 
 | Variável | Por defeito | Descrição |
@@ -58,6 +74,9 @@ pytest
 |---|---|
 | `tests/test_smoke.py` | O pacote `app` importa sem erros |
 | `tests/test_config.py` | Valores por defeito, leitura das variáveis de ambiente e rejeição de segredos curtos |
+| `tests/test_migrations.py` | As migrações criam e removem todas as tabelas e batem certo com `app/models.py` |
+
+Os testes de migrações usam `TEST_DATABASE_URL` (por defeito `postgresql+psycopg://tcheka:tcheka@localhost:5432/tcheka_test`) e são saltados se o Postgres não estiver a correr.
 
 Testes à mão:
 
@@ -67,6 +86,10 @@ python -c "from app.config import get_settings; print(get_settings().max_upload_
 
 # sem segredos no .env, tem de falhar com ValidationError
 python -c "from app.config import Settings; Settings(_env_file=None)"
+
+# aplicar as migrações e ver as 15 tabelas
+alembic upgrade head
+psql -U tcheka -d tcheka -c "\dt"
 ```
 
 ## Docker

@@ -69,9 +69,34 @@ python -c "from app.config import get_settings; print(get_settings().max_upload_
 python -c "from app.config import Settings; Settings(_env_file=None)"
 ```
 
-Docker (depois de instalar o Docker Desktop):
+## Docker
+
+Serviços: `db` (Postgres 16), `api` e `worker` (mesma imagem, com Tesseract `por`). Precisa do `.env` preenchido.
+
+```
+docker compose up --build
+docker compose down          # parar
+docker compose down -v       # parar e apagar a BD e os ficheiros
+```
+
+A `api` e o `worker` ainda só confirmam que a imagem e a configuração carregam e terminam; passam a correr o servidor e o worker nos passos seguintes.
+
+Testes à mão do Docker:
 
 ```
 docker --version
 docker compose version
+
+# imagem constrói sem erros
+docker compose build
+
+# Tesseract com português instalado (a lista tem de incluir "por")
+docker compose run --rm --no-deps api tesseract --list-langs
+
+# a BD fica "healthy"
+docker compose up -d db
+docker compose ps
+
+# api e worker arrancam e mostram "api ok" e "worker ok"
+docker compose up api worker
 ```

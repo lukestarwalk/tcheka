@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: tcheka
+      POSTGRES_PASSWORD: tcheka
+      POSTGRES_DB: tcheka
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tcheka -d tcheka"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://tcheka:tcheka@db:5432/tcheka
+      STORAGE_DIR: /srv/storage
+    command: python -c "from app.config import get_settings; get_settings(); print('api ok')"
+    ports:
+      - "8000:8000"
+    volumes:
+      - storage:/srv/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://tcheka:tcheka@db:5432/tcheka
+      STORAGE_DIR: /srv/storage
+    command: python -c "from app.config import get_settings; get_settings(); print('worker ok')"
+    volumes:
+      - storage:/srv/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  storage:

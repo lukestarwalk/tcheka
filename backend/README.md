@@ -1,5 +1,77 @@
 # API do Tcheka
 
-Pasta reservada para a futura API partilhada pela web (`../frontend/`) e pela aplicação Flutter (`../mobile/`).
+API que recebe comprovativos de transferência bancária (PDF, PNG, JPG) e devolve um veredito sobre a autenticidade, com as razões. É usada pela web (`../frontend/`) e pela aplicação Flutter (`../mobile/`).
 
-Não existe backend implementado nesta entrega. A web mantém o comportamento local existente e o mobile usa um serviço simulado separado dos widgets. O contrato provisório documentado no mobile deverá ser acordado antes de implementar a API real.
+## Requisitos
+
+- Python 3.12
+- Docker Desktop (com WSL2 no Windows), a partir do passo do Docker Compose. Em alternativa, PostgreSQL 16 instalado localmente.
+
+## Correr localmente
+
+```
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+pip install -e ".[dev]"
+copy .env.example .env
+```
+
+No Linux/macOS: `source .venv/bin/activate` e `cp .env.example .env`.
+
+Preencher `JWT_SECRET`, `REF_PEPPER` e `IBAN_PEPPER` no `.env`, um valor diferente para cada:
+
+```
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+## Variáveis de ambiente
+
+| Variável | Por defeito | Descrição |
+|---|---|---|
+| `ENV` | `dev` | `dev` ou `prod` |
+| `DATABASE_URL` | `postgresql+psycopg://tcheka:tcheka@localhost:5432/tcheka` | Ligação ao Postgres |
+| `JWT_SECRET` | obrigatório | Assinatura dos access tokens (mín. 32 caracteres) |
+| `REF_PEPPER` | obrigatório | Segredo do HMAC das referências (mín. 32 caracteres) |
+| `IBAN_PEPPER` | obrigatório | Segredo do HMAC dos IBAN (mín. 32 caracteres) |
+| `ACCESS_TOKEN_MINUTES` | `15` | Validade do access token |
+| `REFRESH_TOKEN_DAYS` | `30` | Validade do refresh token |
+| `STORAGE_DIR` | `storage` | Pasta dos ficheiros enviados |
+| `MAX_UPLOAD_MB` | `10` | Tamanho máximo do ficheiro |
+| `MAX_PDF_PAGES` | `3` | Páginas máximas de um PDF |
+| `MAX_IMAGE_PIXELS` | `25000000` | Píxeis máximos de uma imagem |
+| `FILE_RETENTION_DAYS` | `30` | Dias até o ficheiro ser apagado |
+| `CORS_ORIGINS` | `["http://localhost:5173"]` | Origens autorizadas (lista JSON) |
+| `TIMEZONE` | `Africa/Luanda` | Fuso usado na apresentação das datas |
+
+## Testes
+
+Todos os comandos dentro de `backend/`, com o venv activo:
+
+```
+ruff check .
+ruff format --check .
+pytest
+```
+
+| Ficheiro | O que testa |
+|---|---|
+| `tests/test_smoke.py` | O pacote `app` importa sem erros |
+| `tests/test_config.py` | Valores por defeito, leitura das variáveis de ambiente e rejeição de segredos curtos |
+
+Testes à mão:
+
+```
+# a configuração é lida do .env (deve mostrar 10485760)
+python -c "from app.config import get_settings; print(get_settings().max_upload_bytes)"
+
+# sem segredos no .env, tem de falhar com ValidationError
+python -c "from app.config import Settings; Settings(_env_file=None)"
+```
+
+Docker (depois de instalar o Docker Desktop):
+
+```
+docker --version
+docker compose version
+```

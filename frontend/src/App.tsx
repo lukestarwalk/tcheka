@@ -76,7 +76,7 @@ function startStore(): Store {
 }
 function ResultBadge({ result }: { result: ResultState }) {
   return (
-    <span className={`result-badge badge-${result === "unverified" ? "clear" : result}`}>
+    <span className={`result-badge badge-${result === "unverified" ? "inconclusive" : result}`}>
       {result === "clear" ? (
         <CheckCircle2 size={13} />
       ) : result === "irregular" ? (
@@ -195,6 +195,7 @@ export default function App() {
   }, [processing]);
   useEffect(() => {
     const navigate = () => {
+      if (["", "#", "#/", "#/verificar"].includes(window.location.hash)) return;
       if (processingTimer.current) {
         clearTimeout(processingTimer.current);
         processingTimer.current = null;
@@ -377,7 +378,7 @@ export default function App() {
         Saltar para o conteúdo
       </a>
       <header className="site-nav">
-        <a className="brand" href="#/analisar" aria-label="Tcheka, analisar comprovativo">
+        <a className="brand" href="#/verificar" aria-label="Tcheka, verificar QR">
           <span className="brand-mark"><CheckCheck aria-hidden="true" size={25} /></span>
           <span>tcheka<span className="brand-period">.</span></span>
         </a>
@@ -756,12 +757,12 @@ export default function App() {
         <div className={`result-layout${record.key === "uploaded" ? " received-file" : ""}`}>
           <div className="result-main">
             <section
-              className={`result-banner result-${record.result === "unverified" ? "clear" : record.result}`}
+              className={`result-banner result-${record.result === "unverified" ? "inconclusive" : record.result}`}
               aria-labelledby="result-title"
             >
               <span className="result-icon">
                 {record.result === "unverified" ? (
-                  <CheckCircle2 size={28} />
+                  <CircleDashed size={28} />
                 ) : record.result === "clear" ? (
                   <CheckCircle2 size={28} />
                 ) : record.result === "irregular" ? (
@@ -810,7 +811,7 @@ export default function App() {
               <section className="panel details-panel" id="analysis-details">
                 <div className="panel-header"><h2>Detalhes do registo</h2></div>
                 <dl className="document-data">
-                  <DataItem label="Banco indicado">Banco BFA</DataItem>
+                  <DataItem label="Banco indicado">Não identificado</DataItem>
                   <DataItem label="Ficheiro">{record.fileName}</DataItem>
                   <DataItem label="Formato">{record.format}</DataItem>
                   <DataItem label="Tamanho">{fileSize(record.size)}</DataItem>

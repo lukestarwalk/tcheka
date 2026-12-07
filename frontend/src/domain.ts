@@ -34,7 +34,7 @@ export interface SelectedFileMetadata {
 export const DISCLAIMER =
   "A análise do comprovativo não confirma que o dinheiro entrou na conta do beneficiário.";
 export const RESULT_LABELS: Record<ResultState, string> = {
-  unverified: "Comprovativo Autenticado",
+  unverified: "Não verificado",
   clear: "Sem divergências detectadas",
   irregular: "Indícios de irregularidade",
   inconclusive: "Análise inconclusiva",

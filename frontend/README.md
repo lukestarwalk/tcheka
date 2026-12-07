@@ -24,9 +24,9 @@ React + TypeScript + Vite, CSS normal e lucide-react. Sem backend ou serviços p
 
 ## Verificação por QR
 
-A página inicial e `#/verificar` abrem o verificador de PDFs fictícios. Em HTTPS ou localhost, escolha um dos exemplos em `public/padrao/`, depois seleccione «Verificar PDF». A verificação corre no navegador sem consumir créditos. O histórico local contém os registos do protótipo anterior. O modelo de demonstração aceita uma página de 540 × 800 pontos e até 5 MB.
+O ecrã original «Analisar comprovativo» verifica PDFs através do botão de análise habitual. A rota anterior `#/verificar` abre esse mesmo ecrã. Em HTTPS ou localhost, escolha um dos exemplos em `public/padrao/`, depois seleccione «Analisar comprovativo». A verificação corre no navegador sem consumir créditos. O histórico local contém os registos do protótipo anterior. O modelo de demonstração aceita uma página de 540 × 800 pontos e até 5 MB.
 
-O [perfil público](public/padrao/protocolo.txt) inclui os campos, estados e a verificação ES256. Para validar o vector independentemente do cliente, execute `node scripts/check-vector.mjs`. Para criar um **novo conjunto de demonstração**, execute `node scripts/emit-demo.mjs` em `frontend/`; o comando gera uma nova chave em memória e substitui a chave pública, o vector e todos os PDFs. Distribua o conjunto em conjunto: exemplos de gerações anteriores deixam de validar com essa chave.
+O [perfil público](public/padrao/protocolo.txt) inclui os campos, estados e a verificação ES256. Para validar o vector independentemente do cliente, execute `node scripts/check-vector.mjs`. Para criar um **novo conjunto de demonstração**, execute `node scripts/emit-demo.mjs` em `frontend/`; o comando gera uma nova chave em memória e substitui a chave pública, o vector e todos os PDFs. Distribua os ficheiros juntos: exemplos de gerações anteriores deixam de validar com essa chave.
 
 ## Fluxo anterior de registo local
 

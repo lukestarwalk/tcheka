@@ -25,6 +25,8 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { QrResultPanel, QrExamples } from "./qr/QrPanels";
+import type { Result } from "./qr/verify";
 import { Modal } from "./components";
 import PackagesPage from "./PackagesPage";
 import { receiptPresentation } from "./presentation";
@@ -52,6 +54,7 @@ const HISTORY_FILTERS = [
   ["irregular", "Indícios de irregularidade"],
   ["inconclusive", "Inconclusivos"],
 ] as const;
+const QR_STAGES = ["A ler o comprovativo", "A verificar a assinatura", "A comparar os dados"];
 const PROCESSING_STEPS = ["Receber ficheiro", "Organizar registo", "Preparar resultado"];
 const PROCESSING_TITLES = ["A receber o comprovativo…", "A organizar o registo…", "A preparar o resultado…"];
 const routeTo = (path: string) => {
@@ -150,6 +153,9 @@ export default function App() {
     validRoute(window.location.hash.slice(1)),
   );
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [qrResult, setQrResult] = useState<{ outcome: Result; fileName: string } | null>(null);
+  const qrRequest = useRef(0);
+  const qrFile = !!selectedFile && (/\.pdf$/i.test(selectedFile.name) || selectedFile.type === "application/pdf");
   const [fileError, setFileError] = useState("");
   const [dragActive, setDragActive] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -190,12 +196,14 @@ export default function App() {
     if (!processing) return;
     loadingPanel.current?.focus({ preventScroll: true });
     loadingPanel.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    if (qrFile) return;
     const timer = setInterval(() => setProcessingStep((step) => Math.min(step + 1, 2)), 1000);
     return () => clearInterval(timer);
-  }, [processing]);
+  }, [processing, qrFile]);
   useEffect(() => {
     const navigate = () => {
-      if (["", "#", "#/", "#/verificar"].includes(window.location.hash)) return;
+      qrRequest.current++;
+      setProcessing(false);
       if (processingTimer.current) {
         clearTimeout(processingTimer.current);
         processingTimer.current = null;
@@ -215,6 +223,7 @@ export default function App() {
       window.history.replaceState(null, "", "#/analisar");
     window.addEventListener("hashchange", navigate);
     return () => {
+      qrRequest.current++;
       window.removeEventListener("hashchange", navigate);
       if (processingTimer.current) clearTimeout(processingTimer.current);
     };
@@ -262,7 +271,7 @@ export default function App() {
     ? "Sobre o Tcheka"
     : isHistory
       ? "Histórico"
-      : selectedRecord
+      : selectedRecord || route === "/resultado/qr"
         ? "Resultado da análise"
         : "Analisar comprovativo";
   const visible = store.analyses.filter(
@@ -293,8 +302,29 @@ export default function App() {
     }
     chooseFile(e.dataTransfer.files[0]);
   }
-  function analyse() {
+  async function analyse() {
     if (processing || processingTimer.current || !selectedFile) return;
+    if (qrFile) {
+      const request = ++qrRequest.current;
+      setProcessing(true);
+      setProcessingStep(0);
+      setFileError("");
+      try {
+        const { verify } = await import("./qr/verify");
+        const outcome = await verify(selectedFile, stage => {
+          if (request === qrRequest.current) setProcessingStep(Math.max(0, QR_STAGES.indexOf(stage)));
+        });
+        if (request === qrRequest.current) {
+          setQrResult({ outcome, fileName: selectedFile.name });
+          routeTo("/resultado/qr");
+        }
+      } catch {
+        if (request === qrRequest.current) setFileError("Não foi possível ler o PDF. Confirme que abre sem palavra-passe e tente novamente.");
+      } finally {
+        if (request === qrRequest.current) setProcessing(false);
+      }
+      return;
+    }
     try {
       const current = readPackages(localStorage);
       setWallet(current);
@@ -351,6 +381,8 @@ export default function App() {
     routeTo("/analisar");
   }
   function reset() {
+    qrRequest.current++;
+    setQrResult(null);
     if (processingTimer.current) {
       clearTimeout(processingTimer.current);
       processingTimer.current = null;
@@ -378,7 +410,7 @@ export default function App() {
         Saltar para o conteúdo
       </a>
       <header className="site-nav">
-        <a className="brand" href="#/verificar" aria-label="Tcheka, verificar QR">
+        <a className="brand" href="#/analisar" aria-label="Tcheka, analisar comprovativo">
           <span className="brand-mark"><CheckCheck aria-hidden="true" size={25} /></span>
           <span>tcheka<span className="brand-period">.</span></span>
         </a>
@@ -437,7 +469,12 @@ export default function App() {
               </p>
             </div>
           )}
-          {route.startsWith("/resultado/") ? (
+          {route === "/resultado/qr" && qrResult ? (
+            <>
+              <PageHeading headingRef={heading} subtitle={qrResult.fileName}>Resultado da análise</PageHeading>
+              <QrResultPanel result={qrResult.outcome} onNext={analyseAnother} />
+            </>
+          ) : route.startsWith("/resultado/") ? (
             selectedRecord ? (
               renderResult(selectedRecord)
             ) : (
@@ -554,7 +591,7 @@ export default function App() {
                   role="status"
                   aria-live="polite"
                 >
-                  <span className="verification-label"><FileText size={16} />A registar comprovativo</span>
+                  <span className="verification-label"><FileText size={16} />{qrFile ? "A verificar comprovativo" : "A registar comprovativo"}</span>
                   <div className="verification-art" aria-hidden="true">
                     <div className="verification-orbit" />
                     <div className="verification-document">
@@ -563,13 +600,13 @@ export default function App() {
                     </div>
                     <span className="verification-seal"><ShieldCheck size={24} /></span>
                   </div>
-                  <h3>{PROCESSING_TITLES[processingStep]}</h3>
+                  <h3>{(qrFile ? QR_STAGES : PROCESSING_TITLES)[processingStep]}</h3>
                   <p className="verification-filename">{selectedFile?.name}</p>
                   <div className="verification-progress" role="progressbar" aria-label="Progresso do registo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={[18, 56, 90][processingStep]}>
                     <span style={{ width: `${[18, 56, 90][processingStep]}%` }} />
                   </div>
                   <ol className="verification-stages">
-                    {PROCESSING_STEPS.map((label, index) => (
+                    {(qrFile ? QR_STAGES : PROCESSING_STEPS).map((label, index) => (
                       <li key={label} className={index < processingStep ? "complete" : index === processingStep ? "current" : ""} aria-current={index === processingStep ? "step" : undefined}>
                         {index < processingStep ? <CheckCircle2 size={18} /> : index === processingStep ? <LoaderCircle size={18} className="spinner" /> : <CircleDashed size={18} />}
                         <span>{label}</span>
@@ -723,9 +760,10 @@ export default function App() {
                   </li>
                   <li>
                     <Check size={15} />
-                    Possível duplicação de referência
+                    Assinatura do QR do emissor
                   </li>
                 </ul>
+                <QrExamples />
               </div>
             </div>
             <p className="file-original-note">

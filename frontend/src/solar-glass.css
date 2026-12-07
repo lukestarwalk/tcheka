@@ -1,6 +1,6 @@
 /* Solar Glass: warm brand accents, neutral document surfaces. */
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   color: var(--text);
   background: var(--background);
   color-scheme: light;

@@ -18,5 +18,9 @@ WORKDIR /srv
 COPY pyproject.toml ./
 COPY app ./app
 RUN pip install .
+COPY alembic.ini ./
+COPY migrations ./migrations
+COPY config ./config
+COPY scripts ./scripts
 
 EXPOSE 8000

@@ -1,0 +1,91 @@
+# Motor de risco. A versão fica gravada em cada verificação.
+# Estado: valores iniciais por calibrar. Ainda não há amostras reais para medir falsos
+# positivos; mudar a versão sempre que um peso ou limiar for ajustado.
+version: "0.1"
+calibrated: false
+
+suspicious_threshold: 0.5
+top_reasons: 5
+
+# Sinais que, sozinhos, levam a "suspicious" (secção 5.6, passo 3 da ordem de decisão).
+hard_rules:
+  - PDF_SIGNATURE_INVALID
+  - QR_SIGNATURE_INVALID
+  - QR_FIELDS_MISMATCH
+  - FONT_MISMATCH_IN_FIELD
+  - EDITOR_IN_METADATA
+  - TEXT_HIDDEN_UNDER_RECT
+  - PHASH_NEAR_DIFFERENT_DATA
+
+weights:
+  IBAN_INVALID: 70
+  BANK_MISMATCH: 80
+  BENEFICIARY_NOT_REGISTERED: 75
+  EXPECTED_AMOUNT_MISMATCH: 70
+  REFERENCE_FORMAT: 40
+  AMOUNTS_INCONSISTENT: 80
+  DATE_IN_FUTURE: 80
+  DATE_TOO_OLD: 15
+  PDF_CREATED_BEFORE_TRANSACTION: 60
+  EDITOR_IN_METADATA: 90
+  CAMERA_EXIF_ON_SCREENSHOT: 15
+  PDF_MODIFIED_AFTER_CREATION: 45
+  PDF_INCREMENTAL_UPDATE: 50
+  PDF_NO_TEXT_LAYER: 40
+  TEXT_HIDDEN_UNDER_RECT: 90
+  TEXT_OVERLAPPING: 70
+  PDF_SIGNATURE_INVALID: 95
+  PDF_SIGNATURE_UNTRUSTED: 20
+  FONT_MISMATCH_IN_FIELD: 90
+  ELA_FIELD_ANOMALY: 60
+  ELA_RECT_REGION: 60
+  ELA_INCONCLUSIVE: 0
+  QR_SIGNATURE_INVALID: 95
+  QR_FIELDS_MISMATCH: 95
+  QR_UNREADABLE: 10
+  PHASH_NEAR_DIFFERENT_DATA: 95
+  IBAN_REPUTATION: 50
+  REUSED_OTHER_MERCHANT: 100
+  PRODUCER_UNEXPECTED: 30
+  QR_UNKNOWN_KEY: 30
+  # Informativos: ficam na lista de sinais, mas não pesam na pontuação.
+  PDF_SIGNATURE_VALID: 0
+  QR_SIGNATURE_VALID: 0
+  QR_NOT_PRESENT: 0
+
+dates:
+  future_margin_minutes: 10
+  max_age_days: 30
+  pdf_creation_margin_minutes: 5
+
+metadata:
+  mod_date_margin_minutes: 2
+  image_editors: [photoshop, gimp, picsart, canva, snapseed, pixellab, lightroom, pixlr, paint.net]
+  pdf_editors:
+    [ilovepdf, smallpdf, sejda, pdfescape, microsoft word, libreoffice, canva, foxit phantompdf,
+     pdf-xchange editor, adobe acrobat pro]
+
+ela:
+  qualities: [90, 95]
+  # O ponto de partida era 3.5, mas no conjunto sintético (scripts/make_samples.py) há
+  # palavras de comprovativos genuínos com z até 4.2. Com 6.0 não há falsos positivos nesse
+  # conjunto; um original gravado a ~75 e editado fica abaixo (z 3.4-4.3) e não é detectado.
+  # Recalibrar com amostras reais.
+  field_z_threshold: 6.0
+  min_reference_boxes: 8
+  block_size: 16
+  block_z_threshold: 4.0
+  min_rect_blocks: 4
+  # Reencaminhamento pelo WhatsApp recomprime (qualidade ~70-80) e esconde edições.
+  low_quality_below: 80
+  low_confidence: 0.5
+
+reuse:
+  phash_max_distance: 6
+
+reputation:
+  half_life_days: 90
+  min_distinct_merchants: 2
+  # Pontuação máxima enquanto só um comerciante denunciou: uma denúncia nunca chega.
+  single_merchant_cap: 0.3
+  saturation: 3.0

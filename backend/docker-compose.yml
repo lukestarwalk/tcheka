@@ -3,7 +3,7 @@ services:
     image: postgres:16
     environment:
       POSTGRES_USER: tcheka
-      POSTGRES_PASSWORD: tcheka
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?definir POSTGRES_PASSWORD no .env}
       POSTGRES_DB: tcheka
     ports:
       - "5432:5432"
@@ -19,7 +19,7 @@ services:
     build: .
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg://tcheka:tcheka@db:5432/tcheka
+      DATABASE_URL: postgresql+psycopg://tcheka:${POSTGRES_PASSWORD}@db:5432/tcheka
       STORAGE_DIR: /srv/storage
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     ports:
@@ -39,9 +39,9 @@ services:
     build: .
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg://tcheka:tcheka@db:5432/tcheka
+      DATABASE_URL: postgresql+psycopg://tcheka:${POSTGRES_PASSWORD}@db:5432/tcheka
       STORAGE_DIR: /srv/storage
-    command: python -c "from app.config import get_settings; get_settings(); print('worker ok')"
+    command: python -m app.worker
     volumes:
       - storage:/srv/storage
     depends_on:

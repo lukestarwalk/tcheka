@@ -22,8 +22,11 @@ class Base(DeclarativeBase):
 
 @lru_cache
 def get_engine() -> Engine:
+    # A API devolve datas em UTC; sem isto vinham no fuso configurado no servidor Postgres.
     return create_engine(
-        get_settings().database_url, pool_pre_ping=True, connect_args={"connect_timeout": 5}
+        get_settings().database_url,
+        pool_pre_ping=True,
+        connect_args={"connect_timeout": 5, "options": "-c timezone=UTC"},
     )
 
 

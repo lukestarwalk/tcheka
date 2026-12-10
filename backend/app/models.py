@@ -69,6 +69,18 @@ class DisputeStatus(StrEnum):
     REJECTED = "rejected"
 
 
+class ReportStatus(StrEnum):
+    VALID = "valid"
+    ANNULLED = "annulled"
+
+
+class ReportReason(StrEnum):
+    FAKE_RECEIPT = "fake_receipt"
+    REUSED_RECEIPT = "reused_receipt"
+    PAYMENT_NOT_RECEIVED = "payment_not_received"
+    OTHER = "other"
+
+
 def uuid_pk() -> Mapped[uuid.UUID]:
     return mapped_column(
         Uuid, primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid()
@@ -95,7 +107,7 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    # Nulo para utilizadores admin, que nÃ£o pertencem a nenhum comerciante.
+    # Nulo para utilizadores admin, que não pertencem a nenhum comerciante.
     merchant_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("merchants.id", ondelete="CASCADE")
     )
@@ -207,7 +219,7 @@ class Fingerprint(Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     kind: Mapped[str] = mapped_column(String(20))
     value: Mapped[str] = mapped_column(String(128))
-    # SET NULL e nÃ£o CASCADE: as impressÃµes ficam quando o comerciante apaga a verificaÃ§Ã£o.
+    # SET NULL e não CASCADE: as impressões ficam quando o comerciante apaga a verificação.
     verification_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("verifications.id", ondelete="SET NULL")
     )

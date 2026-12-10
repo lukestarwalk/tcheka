@@ -7,7 +7,12 @@ SECRET = "x" * 32
 
 
 def make_settings(**overrides):
-    values = {"jwt_secret": SECRET, "ref_pepper": SECRET, "iban_pepper": SECRET}
+    values = {
+        "database_url": "postgresql+psycopg://u:p@localhost/db",
+        "jwt_secret": SECRET,
+        "ref_pepper": SECRET,
+        "iban_pepper": SECRET,
+    }
     values.update(overrides)
     return Settings(_env_file=None, **values)
 
@@ -31,3 +36,9 @@ def test_reads_environment(monkeypatch):
 def test_rejects_short_secret():
     with pytest.raises(ValidationError):
         make_settings(jwt_secret="curto")
+
+
+def test_requires_database_url(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, jwt_secret=SECRET, ref_pepper=SECRET, iban_pepper=SECRET)

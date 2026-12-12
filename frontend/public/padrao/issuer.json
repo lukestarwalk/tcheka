@@ -1,0 +1,11 @@
+{
+  "id": "demo",
+  "name": "Banco de Demonstração",
+  "kid": "demo-1",
+  "jwk": {
+    "kty": "EC",
+    "x": "sz0h6K2lPK9Hmnc30aBHRIVHDxRnQKv6Ttz5Hf-pA5I",
+    "y": "45HIr2Dv9bWr3UPbTeln2GE_6IjE0kvRHboevry_q6U",
+    "crv": "P-256"
+  }
+}

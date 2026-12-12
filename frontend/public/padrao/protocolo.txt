@@ -1,0 +1,30 @@
+Tcheka | Perfil de demonstração v1
+
+O QR contém um JWS compacto (RFC 7515). O cabeçalho protegido contém apenas
+alg=ES256 e kid=demo-1. O payload JSON UTF-8 identifica v=1, issuer=demo,
+reference (texto ASCII, preserva zeros iniciais), amountMinor (inteiro em
+cêntimos, 0 a 999999999999), currency=AOA e date (data civil YYYY-MM-DD).
+A referência admite 1 a 40 letras ASCII, dígitos ou hífen.
+
+Registo público de confiança desta demonstração: /padrao/issuer.json
+Exemplo de QR em texto: /padrao/example.jws
+Documento correspondente: /padrao/original.pdf
+
+O emissor usa a chave privada P-256. Para verificar, seleccionar no registo
+de confiança o emissor e kid correspondentes, exigir ES256 e verificar ECDSA
+com SHA-256 sobre os bytes ASCII dos dois primeiros segmentos unidos por ponto.
+O terceiro segmento contém R || S (64 bytes). Os segmentos usam base64url
+sem padding. Nunca aceitar uma chave indicada pelo próprio documento.
+
+O nome visível do emissor vem do registo. Comparar esse nome, referência,
+montante, moeda e data com as linhas visíveis do modelo de PDF. A referência
+é textual; normalizar separadores de milhar, casas decimais e data civil.
+A assinatura sozinha verifica o QR. O resultado authentic exige também todos
+os campos correspondentes. divergent exige uma diferença legível e assinatura
+válida. invalid indica falha da assinatura com chave conhecida. inconclusive
+cobre os restantes casos. Resultado: state, signature (valid/invalid/unknown),
+reason e fields [{field,visible,signed,matches}]; null indica campo ilegível
+ou comparação incompleta. Falhas técnicas podem ser repetidas.
+
+Esta versão usa uma chave de demonstração. Adesão, revogação, gestão de
+chaves e confirmação de liquidação dependem de acordo com bancos participantes.

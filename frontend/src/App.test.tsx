@@ -99,7 +99,7 @@ test("monthly packages show monthly amounts and quantities before confirmation",
   assert.equal(demoBalance(readPackages(localStorage)), 3);
 });
 
-async function submitFile(user: ReturnType<typeof userEvent.setup>, file = new File(["comprovativo"], "recibo.pdf", { type: "application/pdf" })) {
+async function submitFile(user: ReturnType<typeof userEvent.setup>, file = new File(["comprovativo"], "recibo.txt", { type: "text/plain" })) {
   await user.upload(screen.getByLabelText("Seleccionar comprovativo"), file);
   await user.click(mainAnalyse());
   await screen.findByRole("heading", { name: RESULT_LABELS.unverified }, { timeout: 4500 });
@@ -118,20 +118,20 @@ test("free quota decreases on completion, survives reload and redirects after th
   cleanup();
   user = mount("/analisar", true);
   assert.ok(screen.getByText("1 verificação restante"));
-  await user.upload(screen.getByLabelText("Seleccionar comprovativo"), new File(["terceiro"], "terceiro.pdf"));
+  await user.upload(screen.getByLabelText("Seleccionar comprovativo"), new File(["terceiro"], "terceiro.txt"));
   await user.dblClick(mainAnalyse());
   await screen.findByRole("heading", { name: "Pacotes", level: 1 }, { timeout: 4500 });
   assert.ok(screen.getByText("As suas 3 verificações grátis de hoje terminaram."));
   assert.equal(demoBalance(readPackages(localStorage)), 0);
   assert.equal(saved().analyses.length, 3);
-  assert.equal(saved().analyses[2].fileName, "terceiro.pdf");
+  assert.equal(saved().analyses[2].fileName, "terceiro.txt");
   cleanup();
   user = mount("/pacotes", true);
   assert.equal(demoBalance(readPackages(localStorage)), 0);
   assert.equal((screen.getByRole("button", { name: "Grátis activado" }) as HTMLButtonElement).disabled, true);
   await user.click(screen.getByRole("link", { name: "Analisar comprovativo" }));
   await screen.findByRole("heading", { name: "Analisar comprovativo", level: 1 });
-  await user.upload(screen.getByLabelText("Seleccionar comprovativo"), new File(["quarto"], "quarto.pdf"));
+  await user.upload(screen.getByLabelText("Seleccionar comprovativo"), new File(["quarto"], "quarto.txt"));
   await user.click(mainAnalyse());
   await screen.findByRole("heading", { name: "Pacotes", level: 1 });
   assert.equal(saved().analyses.length, 3);
@@ -239,7 +239,8 @@ test("editorial cleanup omits the environment label and preserves result limits 
     mount(route, true);
     assert.equal(screen.queryByText("Ambiente de demonstração"), null);
     assert.doesNotMatch(document.body.textContent!, /protótipo|projecto académico|ISPTEC|OCR|criptográfic|fictíci|pipeline|fixture|MVP|incremento/i);
-    assert.equal(document.querySelector('a[download]'), null);
+    assert.equal(document.querySelectorAll('a[download][href^="/padrao/"]').length, route === "/analisar" ? 4 : 0);
+    assert.equal(document.querySelectorAll('a[download]:not([href^="/padrao/"])').length, 0);
     assert.equal(document.querySelectorAll(".demo-chip").length, 0);
     assert.equal(localStorage.getItem(STORAGE_KEY), original, "editorial aliases must not rewrite or discard saved analyses");
     if (store.analyses.some((record) => route === `/resultado/${record.id}`)) {

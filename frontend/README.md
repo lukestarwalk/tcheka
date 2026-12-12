@@ -22,7 +22,13 @@ npm run build
 
 React + TypeScript + Vite, CSS normal e lucide-react. Sem backend ou serviços pagos.
 
-## Fluxo actual
+## Verificação por QR
+
+O ecrã original «Analisar comprovativo» verifica PDFs através do botão de análise habitual. A rota anterior `#/verificar` abre esse mesmo ecrã. Em HTTPS ou localhost, escolha um dos exemplos em `public/padrao/`, depois seleccione «Analisar comprovativo». A verificação corre no navegador sem consumir créditos. O histórico local contém os registos do protótipo anterior. O modelo de demonstração aceita uma página de 540 × 800 pontos e até 5 MB.
+
+O [perfil público](public/padrao/protocolo.txt) inclui os campos, estados e a verificação ES256. Para validar o vector independentemente do cliente, execute `node scripts/check-vector.mjs`. Para criar um **novo conjunto de demonstração**, execute `node scripts/emit-demo.mjs` em `frontend/`; o comando gera uma nova chave em memória e substitui a chave pública, o vector e todos os PDFs. Distribua os ficheiros juntos: exemplos de gerações anteriores deixam de validar com essa chave.
+
+## Fluxo anterior de registo local
 
 **Seleccionar comprovativo → Analisar comprovativo → Consultar registo**
 
@@ -30,7 +36,7 @@ A página inicial aceita qualquer ficheiro, independentemente da extensão, tipo
 
 Os quatro cartões de exemplos foram removidos. Depois de seleccionar um ficheiro, «Analisar comprovativo» avança para **Comprovativo recebido**. Esta versão não lê o conteúdo, não extrai campos, não compara referências e não consulta bancos. A transição de três segundos apresenta três etapas animadas: receber ficheiro, organizar registo e preparar resultado. O resultado confirma a recepção do ficheiro, sem afirmar a sua autenticidade.
 
-Os detalhes de banco indicado (Banco BFA), nome, formato e tamanho ficam recolhidos até clicar em «Ver detalhes do registo». O botão permite voltar a ocultá-los; ao mudar de página, os detalhes ficam novamente recolhidos. O ficheiro não é enviado para um servidor nem guardado; apenas os metadados e a hora ficam no histórico local. A aceitação do ficheiro não confirma autenticidade nem recebimento de dinheiro.
+Os detalhes de banco (não identificado), nome, formato e tamanho ficam recolhidos até clicar em «Ver detalhes do registo». O botão permite voltar a ocultá-los; ao mudar de página, os detalhes ficam novamente recolhidos. O ficheiro não é enviado para um servidor nem guardado; apenas os metadados e a hora ficam no histórico local. A aceitação do ficheiro não confirma autenticidade nem recebimento de dinheiro.
 
 Não são necessários conta, credenciais ou ficheiros de exemplo. Para repetir a demonstração, use «Analisar outro comprovativo» e seleccione novamente o ficheiro. Repetir o nome não gera um alerta de duplicação.
 
@@ -57,7 +63,7 @@ Gravação de 24 segundos: 0–4 s, abrir «Pacotes» e mostrar os preços propo
 
 Verificação: `node --import tsx --test src/domain.test.ts src/packages.test.ts src/App.test.tsx` cobre os percursos, persistência, idempotência, cancelamento, armazenamento bloqueado e distinção de compra única/mensalidade.
 
-«Banco BFA» é uma indicação configurada para o percurso da demonstração, não um banco identificado por leitura do ficheiro.
+O registo local de ficheiro apresenta «Não verificado».
 
 ## Histórico e armazenamento
 

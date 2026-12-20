@@ -1,0 +1,26 @@
+# Banco fictício, só para testes e para scripts/make_samples.py. Não corresponde a nenhum
+# banco real; o código 9999 foi escolhido por não ser um código BNA.
+code: "9999"
+name: Banco Fictício de Testes
+short_name: BFT
+confirmed: false
+detect: ["BANCO FICTICIO DE TESTES", "COMPROVATIVO DE TRANSFERENCIA"]
+min_anchors: 2
+fields:
+  reference: 'Refer[eê]ncia:\s*([A-Z0-9]+)'
+  transaction_at: 'Data:\s*(\d{2}/\d{2}/\d{4}\s+\d{2}:\d{2})'
+  source_name: 'Ordenante:\s*(.+)$'
+  source_iban: 'IBAN ordenante:\s*(AO[\d ]+?)\s*$'
+  dest_name: 'Benefici[aá]rio:\s*(.+)$'
+  dest_iban: 'IBAN benefici[aá]rio:\s*(AO[\d ]+?)\s*$'
+  amount: 'Valor:\s*([\d.]+,\d{2})'
+  fee: 'Comiss[aã]o:\s*([\d.]+,\d{2})'
+  total: 'Total:\s*([\d.]+,\d{2})'
+datetime_formats: ["%d/%m/%Y %H:%M"]
+required: [reference, amount, total, transaction_at, dest_iban]
+reference_format:
+  pattern: '^TST\d{10}$'
+  confirmed: true
+fee_has_tax: false
+expected_producers: ["bft sistema"]
+expects_text_layer: true

@@ -1,0 +1,66 @@
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: tcheka
+          POSTGRES_PASSWORD: tcheka
+          POSTGRES_DB: tcheka_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tcheka -d tcheka_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://tcheka:tcheka@localhost:5432/tcheka_test
+      DATABASE_URL: postgresql+psycopg://tcheka:tcheka@localhost:5432/tcheka_test
+      JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else
+      REF_PEPPER: ci-only-ref-pepper-not-used-anywhere-else
+      IBAN_PEPPER: ci-only-iban-pepper-not-used-anywhere-else
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Instalar dependências
+        run: pip install -e ".[dev]"
+
+      - name: Ruff
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Migrações
+        run: |
+          alembic upgrade head
+          alembic check
+
+      - name: Testes
+        run: pytest -rs

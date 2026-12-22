@@ -26,7 +26,11 @@ React + TypeScript + Vite, CSS normal e lucide-react. Sem backend ou serviços p
 
 O ecrã original «Analisar comprovativo» verifica PDFs através do botão de análise habitual. A rota anterior `#/verificar` abre esse mesmo ecrã. Em HTTPS ou localhost, escolha um dos exemplos em `public/padrao/`, depois seleccione «Analisar comprovativo». A verificação corre no navegador sem consumir créditos. O histórico local contém os registos do protótipo anterior. O modelo de demonstração aceita uma página de 540 × 800 pontos e até 5 MB.
 
-O [perfil público](public/padrao/protocolo.txt) inclui os campos, estados e a verificação ES256. Para validar o vector independentemente do cliente, execute `node scripts/check-vector.mjs`. Para criar um **novo conjunto de demonstração**, execute `node scripts/emit-demo.mjs` em `frontend/`; o comando gera uma nova chave em memória e substitui a chave pública, o vector e todos os PDFs. Distribua os ficheiros juntos: exemplos de gerações anteriores deixam de validar com essa chave.
+O [perfil público](public/padrao/protocolo.txt) segue o [TCK1 do backend](../backend/app/pipeline/checks/qr_signature.py). O verificador usa o algoritmo e a chave PEM do registo de demonstração. Aceita Ed25519 e ES256 com assinatura DER e valida a chave à data da assinatura. A web mantém a comparação visual dos campos e inclui os quatro últimos dígitos do IBAN de destino. Os exemplos JWS anteriores ficam incompatíveis. O registo continua estático até existir uma API pública de emissores.
+
+O [exemplo publicado](public/padrao/exemplo-qr.txt) usa Ed25519 e o banco fictício 9999 dos testes do backend. Para reproduzir a verificação no backend de testes, carregar o modelo em `backend/tests/fixtures/templates/` e a chave de `issuer.json` no registo de teste. A chave privada não é distribuída.
+
+Para validar o vector independentemente do cliente, execute `node scripts/check-vector.mjs`. Para criar um **novo conjunto de demonstração**, execute `node scripts/emit-demo.mjs` em `frontend/`; o comando gera uma nova chave em memória e substitui a chave pública, o vector e todos os PDFs. Distribua os ficheiros juntos: exemplos de gerações anteriores deixam de validar com essa chave.
 
 ## Fluxo anterior de registo local
 

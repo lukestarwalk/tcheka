@@ -1,11 +1,10 @@
 {
-  "id": "demo",
-  "name": "Banco de Demonstração",
+  "name": "Banco Fictício de Testes",
+  "bank_code": "9999",
   "kid": "demo-1",
-  "jwk": {
-    "kty": "EC",
-    "x": "sz0h6K2lPK9Hmnc30aBHRIVHDxRnQKv6Ttz5Hf-pA5I",
-    "y": "45HIr2Dv9bWr3UPbTeln2GE_6IjE0kvRHboevry_q6U",
-    "crv": "P-256"
-  }
+  "algorithm": "Ed25519",
+  "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAS/oVsRWcE68dtV37dEnIUrW+Mvr9C3b1vKB0sw74xcM=\n-----END PUBLIC KEY-----\n",
+  "valid_from": "2026-01-01T00:00:00Z",
+  "valid_to": null,
+  "revoked_at": null
 }

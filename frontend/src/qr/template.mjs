@@ -1,8 +1,15 @@
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import QRCode from "qrcode";
 
-export const labels = ["Emissor", "Referência", "Montante", "Moeda", "Data"];
-export const baselines = [680, 648, 616, 584, 552];
+export const labels = [
+  "Emissor",
+  "Referência",
+  "Valor",
+  "Moeda",
+  "Data",
+  "IBAN beneficiário",
+];
+export const baselines = [680, 648, 616, 584, 552, 488];
 export async function receiptPdf(values, token) {
   const doc = await PDFDocument.create();
   const page = doc.addPage([540, 800]);
@@ -10,11 +17,13 @@ export async function receiptPdf(values, token) {
   function line(text, y, size) {
     page.drawText(text, { x: 36, y, size, font });
   }
-  line("TCHEKA  /  BANCO DE DEMONSTRAÇÃO", 748, 19);
-  line("Comprovativo fictício de transferência", 719, 13);
+  line("TCHEKA  /  BANCO FICTICIO DE TESTES", 748, 19);
+  line("COMPROVATIVO DE TRANSFERENCIA (fictício)", 719, 13);
   values.forEach((value, i) =>
     line(labels[i] + ": " + value, baselines[i], 15),
   );
+  line("Beneficiário: Loja Fictícia", 520, 15);
+  line("Total: " + values[2], 456, 15);
   if (token) {
     const qr = QRCode.create(token, { errorCorrectionLevel: "M" }).modules;
     for (let y = 0; y < qr.size; y++)

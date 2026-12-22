@@ -1,30 +1,42 @@
-Tcheka | Perfil de demonstração v1
+Tcheka | TCK1 do backend | Exemplo fictício v1
 
-O QR contém um JWS compacto (RFC 7515). O cabeçalho protegido contém apenas
-alg=ES256 e kid=demo-1. O payload JSON UTF-8 identifica v=1, issuer=demo,
-reference (texto ASCII, preserva zeros iniciais), amountMinor (inteiro em
-cêntimos, 0 a 999999999999), currency=AOA e date (data civil YYYY-MM-DD).
-A referência admite 1 a 40 letras ASCII, dígitos ou hífen.
+O QR segue backend/app/pipeline/checks/qr_signature.py e o emissor de teste
+backend/scripts/make_qr_keys.py.
 
-Registo público de confiança desta demonstração: /padrao/issuer.json
-Exemplo de QR em texto: /padrao/example.jws
-Documento correspondente: /padrao/original.pdf
+TCK1.<JSON UTF-8 em base64url>.<assinatura em base64url>
 
-O emissor usa a chave privada P-256. Para verificar, seleccionar no registo
-de confiança o emissor e kid correspondentes, exigir ES256 e verificar ECDSA
-com SHA-256 sobre os bytes ASCII dos dois primeiros segmentos unidos por ponto.
-O terceiro segmento contém R || S (64 bytes). Os segmentos usam base64url
-sem padding. Nunca aceitar uma chave indicada pelo próprio documento.
+Os dois segmentos usam base64url sem padding. O emissor ordena as chaves
+do JSON, sem espaços entre elementos. A assinatura cobre os bytes originais
+do JSON descodificado. O verificador preserva esses bytes integralmente.
 
-O nome visível do emissor vem do registo. Comparar esse nome, referência,
-montante, moeda e data com as linhas visíveis do modelo de PDF. A referência
-é textual; normalizar separadores de milhar, casas decimais e data civil.
-A assinatura sozinha verifica o QR. O resultado authentic exige também todos
-os campos correspondentes. divergent exige uma diferença legível e assinatura
-válida. invalid indica falha da assinatura com chave conhecida. inconclusive
-cobre os restantes casos. Resultado: state, signature (valid/invalid/unknown),
-reason e fields [{field,visible,signed,matches}]; null indica campo ilegível
-ou comparação incompleta. Falhas técnicas podem ser repetidas.
+O modelo de demonstração usa v=1, bank (código de quatro dígitos), kid
+(identificador da chave), ref (texto), amt (cêntimos inteiros), cur (AOA),
+ts (instante ISO 8601 com fuso) e dst (últimos quatro dígitos do IBAN de
+destino em texto). Os zeros iniciais são significativos.
 
-Esta versão usa uma chave de demonstração. Adesão, revogação, gestão de
-chaves e confirmação de liquidação dependem de acordo com bancos participantes.
+Registo público de demonstração em /padrao/issuer.json
+Exemplo de QR em /padrao/exemplo-qr.txt
+Documento correspondente em /padrao/original.pdf
+
+O par bank e kid identifica a chave pública SPKI em PEM no registo.
+O registo fornece o nome do banco e o algoritmo, Ed25519 no exemplo.
+ES256 usa P-256, SHA-256 e assinatura DER, convertida para R || S pelo
+cliente Web Crypto. Nunca usar uma chave indicada pelo documento.
+
+Como no backend, valid_from e valid_to são inclusivos. A chave tem de
+ser válida no instante ts. A partir de revoked_at a assinatura é inválida.
+Uma revogação posterior ao instante assinado não o invalida retroactivamente.
+
+O navegador compara o emissor, a referência sem espaços e em maiúsculas,
+o montante em cêntimos, a moeda, a data e hora de Luanda (tolerância de
+60 segundos) e os quatro dígitos de destino. Só estes quatro dígitos do
+IBAN são assinados. O PDF fica no dispositivo.
+
+Comprovativo autêntico exige assinatura válida e todos os campos coincidentes.
+Dados divergentes exige assinatura válida e uma diferença legível, mesmo
+que outro campo esteja ausente. Assinatura inválida indica falha de validação
+com chave conhecida. Sem chave utilizável ou provas suficientes, a verificação
+é inconclusiva. O antigo formato JWS não é aceite.
+
+O exemplo usa dados e chaves fictícios. A verificação não confirma que
+o dinheiro entrou na conta do beneficiário.

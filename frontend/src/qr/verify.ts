@@ -1,3 +1,4 @@
+import { authenticate, compareFields } from "./tck1";
 import jsQR from "jsqr";
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import type { PDFPageProxy } from "pdfjs-dist";
@@ -24,89 +25,12 @@ const uncertain = (reason: string): Result => ({
   reason,
   fields: [],
 });
-function bytes(s: string) {
-  if (!/^[A-Za-z0-9_-]+$/.test(s)) throw Error();
-  const data = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
-  if (
-    btoa(data).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_") !== s
-  )
-    throw Error();
-  return Uint8Array.from(data, (c) => c.charCodeAt(0));
-}
-async function authenticate(token: string): Promise<Result | string[]> {
-  const parts = token.split(".");
-  if (parts.length !== 3 || token.length > 1800)
-    return uncertain("Formato do QR incompatível.");
-  let h, p, sig;
-  try {
-    const decode = (s: string) =>
-      JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes(s)));
-    h = decode(parts[0]);
-    p = decode(parts[1]);
-    sig = bytes(parts[2]);
-  } catch {
-    return uncertain("Formato do QR incompatível.");
-  }
-  if (
-    h?.alg !== "ES256" ||
-    Object.keys(h).some((k) => !["alg", "kid"].includes(k)) ||
-    p?.v !== 1
-  )
-    return uncertain("Versão ou formato do QR incompatível.");
-  const response = await fetch("/padrao/issuer.json");
+async function loadDemoKey() {
+  const response = await fetch("/padrao/issuer.json", { cache: "no-store" });
   if (!response.ok) throw Error("Falha ao carregar a chave pública.");
-  const bank = await response.json();
-  if (bank.kid !== h.kid || bank.id !== p.issuer)
-    return uncertain("Emissor ou chave desconhecidos.");
-  const key = await crypto.subtle.importKey(
-    "jwk",
-    bank.jwk,
-    { name: "ECDSA", namedCurve: "P-256" },
-    false,
-    ["verify"],
-  );
-  const valid =
-    sig.length === 64 &&
-    (await crypto.subtle.verify(
-      { name: "ECDSA", hash: "SHA-256" },
-      key,
-      sig,
-      new TextEncoder().encode(parts.slice(0, 2).join(".")),
-    ));
-  if (!valid)
-    return {
-      state: "invalid",
-      signature: "invalid",
-      reason:
-        "A assinatura do QR falhou na verificação com a chave do emissor.",
-      fields: [],
-    };
-  if (
-    typeof p.reference !== "string" ||
-    !/^[A-Za-z0-9-]{1,40}$/.test(p.reference) ||
-    !Number.isSafeInteger(p.amountMinor) ||
-    p.amountMinor < 0 ||
-    p.amountMinor > 999999999999 ||
-    p.currency !== "AOA" ||
-    typeof p.date !== "string" ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(p.date) ||
-    !Number.isFinite(Date.parse(p.date)) ||
-    new Date(p.date).toISOString().slice(0, 10) !== p.date
-  )
-    return {
-      ...uncertain(
-        "Campos assinados incompatíveis com a versão de demonstração.",
-      ),
-      signature: "valid",
-    };
-  return [
-    bank.name,
-    p.reference,
-    (p.amountMinor / 100).toFixed(2).replace(".", ","),
-    p.currency,
-    p.date,
-  ];
+  return response.json();
 }
+
 async function pixels(page: PDFPageProxy) {
   const viewport = page.getViewport({ scale: 2 });
   const canvas = document.createElement("canvas");
@@ -115,14 +39,6 @@ async function pixels(page: PDFPageProxy) {
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   await page.render({ canvasContext: ctx, canvas, viewport }).promise;
   return ctx.getImageData(0, 0, canvas.width, canvas.height);
-}
-function normalized(i: number, s: string) {
-  const v = s.trim();
-  if (i === 2 && /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{2})?$/.test(v))
-    return Number(v.replace(/\./g, "").replace(",", ".")).toFixed(2);
-  if (i === 4 && /^\d{2}\/\d{2}\/\d{4}$/.test(v))
-    return v.split("/").reverse().join("-");
-  return v;
 }
 const open = (data: Uint8Array) =>
   getDocument({ data, useSystemFonts: true, enableXfa: false });
@@ -158,8 +74,10 @@ export async function verify(
     const qr = jsQR(actual.data, actual.width, actual.height);
     if (!qr) return uncertain("QR ausente ou ilegível.");
     stage("A verificar a assinatura");
-    const signed = await authenticate(qr.data);
-    if (!Array.isArray(signed)) return signed;
+    const signed = await authenticate(qr.data, loadDemoKey);
+    if (signed.signature === "unknown") return uncertain(signed.reason);
+    if (signed.signature === "invalid")
+      return { ...signed, state: "invalid", fields: [] };
     stage("A comparar os dados");
     const strings = (await page.getTextContent()).items.flatMap((i) =>
       "str" in i ? [i.str] : [],
@@ -194,18 +112,18 @@ export async function verify(
           break;
         }
     }
-    const fields = labels.map((field, i) => {
-      const value = (readable[i] && visible[i]) || null;
-      return {
-        field,
-        visible: value,
-        signed: signed[i],
-        matches:
-          value === null
-            ? null
-            : normalized(i, value) === normalized(i, signed[i]),
-      };
-    });
+    const values = visible.map((value, i) => (readable[i] && value) || null);
+    const fields = compareFields(values, signed).map((comparison, i) => ({
+      field:
+        labels[i] === "IBAN beneficiário"
+          ? "IBAN beneficiário (últimos 4 dígitos)"
+          : labels[i],
+      visible:
+        labels[i] === "IBAN beneficiário"
+          ? (values[i]?.replace(/\s/g, "").slice(-4) ?? null)
+          : values[i],
+      ...comparison,
+    }));
     const divergent = fields.some((f) => f.matches === false);
     const complete = !otherChanges && fields.every((f) => f.matches === true);
     return {
@@ -215,7 +133,7 @@ export async function verify(
       reason: divergent
         ? "Há diferenças entre o PDF e os dados assinados."
         : complete
-          ? "O Banco de Demonstração assinou os dados deste QR. O emissor, a referência, o montante, a moeda e a data apresentados no comprovativo coincidem com os dados assinados."
+          ? "A assinatura é válida. O emissor, a referência, o valor, a moeda, a data e os últimos quatro dígitos do IBAN de destino coincidem com os dados assinados."
           : "A assinatura é válida. Não foi possível confirmar todos os campos visíveis no modelo de demonstração.",
     };
   } finally {

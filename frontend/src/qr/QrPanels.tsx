@@ -38,7 +38,7 @@ export function QrResultPanel({ result, onNext }: { result: Result; onNext: () =
 export function QrExamples() {
   return <details>
     <summary>Experimentar a verificação por QR</summary>
-    <p>Seleccione um PDF do Banco de Demonstração, de uma página e até 5 MB.</p>
+    <p>Seleccione um dos PDFs de demonstração, de uma página e até 5 MB.</p>
     <ul>{Object.entries({original:"Original assinado", divergente:"Montante alterado no PDF", "assinatura-invalida":"Dados alterados no QR", "sem-qr":"Documento sem QR"}).map(([id,label]) =>
       <li key={id}><a className="inline-link" href={`/padrao/${id}.pdf`} download>{label}</a></li>)}</ul>
     <a className="inline-link" href="/padrao/protocolo.txt">Padrão e chave pública</a>

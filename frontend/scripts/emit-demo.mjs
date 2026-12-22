@@ -1,61 +1,59 @@
-// Run from frontend/. A new demonstration key replaces the entire public fixture set.
+// Apenas dados fictícios. A chave privada nunca é escrita em disco.
 import { generateKeyPairSync, sign } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { receiptPdf } from "../src/qr/template.mjs";
+
 const dir = new URL("../public/padrao/", import.meta.url);
-const { publicKey, privateKey } = generateKeyPairSync("ec", {
-  namedCurve: "P-256",
-});
-const jwk = publicKey.export({ format: "jwk" });
-const issuer = "Banco de Demonstração";
+const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+const name = "Banco Fictício de Testes";
 const payload = {
   v: 1,
-  issuer: "demo",
-  reference: "000073",
-  amountMinor: 2000000,
-  currency: "AOA",
-  date: "2026-12-07",
+  bank: "9999",
+  ref: "TST0000012345",
+  amt: 12550000,
+  cur: "AOA",
+  ts: "2026-11-30T14:22:00+01:00",
+  dst: "9000",
+  kid: "demo-1",
 };
-const enc = (obj) => Buffer.from(JSON.stringify(obj)).toString("base64url");
-const header = enc({ alg: "ES256", kid: "demo-1" });
-const input = header + "." + enc(payload);
-const sig = sign("sha256", Buffer.from(input), {
-  key: privateKey,
-  dsaEncoding: "ieee-p1363",
-}).toString("base64url");
-const token = input + "." + sig;
+
+// Mesma serialização de scripts.make_qr_keys.canonical no backend.
+const canonical = (data) =>
+  Buffer.from(JSON.stringify(data, Object.keys(data).sort()));
+const sig = sign(null, canonical(payload), privateKey).toString("base64url");
+const encode = (data) =>
+  "TCK1." + canonical(data).toString("base64url") + "." + sig;
+const token = encode(payload);
 const values = [
-  issuer,
-  payload.reference,
-  "20.000,00",
-  payload.currency,
-  "07/12/2026",
+  name,
+  payload.ref,
+  "125.500,00",
+  payload.cur,
+  "30/11/2026 14:22",
+  "AO70 9999 0002 0000 0067 8900 0",
 ];
+const key = {
+  name,
+  bank_code: payload.bank,
+  kid: payload.kid,
+  algorithm: "Ed25519",
+  public_key_pem: publicKey.export({ format: "pem", type: "spki" }),
+  valid_from: "2026-01-01T00:00:00Z",
+  valid_to: null,
+  revoked_at: null,
+};
 await writeFile(
   new URL("issuer.json", dir),
-  JSON.stringify({ id: "demo", name: issuer, kid: "demo-1", jwk }, null, 2) +
-    "\n",
+  JSON.stringify(key, null, 2) + "\n",
 );
-await writeFile(new URL("example.jws", dir), token + "\n");
-for (const [name, fields, qr] of [
+await writeFile(new URL("exemplo-qr.txt", dir), token + "\n");
+for (const [file, fields, qr] of [
   ["original", values, token],
-  ["divergente", values.map((v, i) => (i === 2 ? "25.000,00" : v)), token],
-  [
-    "assinatura-invalida",
-    values,
-    header + "." + enc({ ...payload, amountMinor: 2500000 }) + "." + sig,
-  ],
+  ["divergente", values.with(2, "150.000,00"), token],
+  ["assinatura-invalida", values, encode({ ...payload, amt: 15000000 })],
   ["sem-qr", values, null],
-  ["campo-ausente", values.map((v, i) => (i === 1 ? "" : v)), token],
-  [
-    "divergente-incompleto",
-    values.map((v, i) => (i === 1 ? "" : i === 2 ? "25.000,00" : v)),
-    token,
-  ],
-  [
-    "chave-desconhecida",
-    values,
-    enc({ alg: "ES256", kid: "outra" }) + "." + enc(payload) + "." + sig,
-  ],
+  ["campo-ausente", values.with(1, ""), token],
+  ["divergente-incompleto", values.with(1, "").with(2, "150.000,00"), token],
+  ["chave-desconhecida", values, encode({ ...payload, kid: "outra" })],
 ])
-  await writeFile(new URL(name + ".pdf", dir), await receiptPdf(fields, qr));
+  await writeFile(new URL(file + ".pdf", dir), await receiptPdf(fields, qr));
